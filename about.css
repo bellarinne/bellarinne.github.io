@@ -261,6 +261,38 @@ body.about {
 
 .writing-card:hover .writing-card__arrow { color: var(--color-secondary); }
 
+/* Photo tooltips ---------------------------------------------------------
+   Styled like the design system's tags (12px DM Sans, 4px radius), but solid
+   so they read over the photos. about.js positions it above the cursor. */
+
+.photo-tooltip {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 10;
+    max-width: 240px;
+    padding: 4px 8px;
+    border: 0.5px solid var(--color-border);
+    border-radius: 4px;
+    background: var(--color-secondary-background);
+    box-shadow: 0 2px 8px rgba(28, 60, 110, 0.12);
+    font-family: var(--font-body);
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--color-primary);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 150ms ease;
+}
+
+.photo-tooltip.is-visible {
+    opacity: 1;
+}
+
+.about-photo[data-tooltip] {
+    cursor: default;
+}
+
 /* Intro: hidden until about.js runs it (html.intro is set in <head>).
    Failsafe: if the script never runs, everything shows after 2.5s. */
 

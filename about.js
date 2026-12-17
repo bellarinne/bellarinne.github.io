@@ -169,6 +169,7 @@
     function flyBack(href) {
         if (leaving) return;
         leaving = true;
+        tip.classList.remove('is-visible');
 
         // Settle anything still running from the intro, so we start from the page layout.
         document.getAnimations().forEach((a) => a.finish());
@@ -223,6 +224,36 @@
         document.getAnimations().forEach((a) => a.cancel());
         resetWeb();
         root.classList.remove('intro');
+    });
+
+    // -------------------------------------------------------------- tooltips
+    // One tooltip, shown above the cursor while it's over a photo with a
+    // data-tooltip. Hidden during the intro and while flying back.
+
+    const tip = document.createElement('div');
+    tip.className = 'photo-tooltip';
+    tip.setAttribute('aria-hidden', 'true');   // the same text is each photo's alt text or nearby copy
+    document.body.appendChild(tip);
+
+    const GAP = 14;                            // px between the cursor and the tooltip's bottom edge
+    function placeTip(e) {
+        const w = tip.offsetWidth, h = tip.offsetHeight;
+        let x = e.clientX - w / 2;
+        let y = e.clientY - h - GAP;
+        x = Math.max(8, Math.min(window.innerWidth - w - 8, x));
+        if (y < 8) y = e.clientY + GAP + 8;    // no room above: show it below the cursor
+        tip.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+    }
+
+    stage.querySelectorAll('.about-photo[data-tooltip]').forEach((el) => {
+        el.addEventListener('pointerenter', (e) => {
+            if (e.pointerType === 'touch' || leaving || root.classList.contains('intro')) return;
+            tip.textContent = el.dataset.tooltip;
+            placeTip(e);
+            tip.classList.add('is-visible');
+        });
+        el.addEventListener('pointermove', (e) => { if (tip.classList.contains('is-visible')) placeTip(e); });
+        el.addEventListener('pointerleave', () => tip.classList.remove('is-visible'));
     });
 
     // ----------------------------------------------------------------- start
