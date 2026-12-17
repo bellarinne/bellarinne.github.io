@@ -135,6 +135,7 @@ body.about {
 
 .about-logo img {
     display: block;
+    pointer-events: auto;          /* hoverable for its tooltip; the list itself lets clicks through */
 }
 
 .about-back {
@@ -270,7 +271,8 @@ body.about {
     top: 0;
     left: 0;
     z-index: 10;
-    max-width: 240px;
+    max-width: 300px;
+    text-wrap: pretty;
     padding: 4px 8px;
     border: 0.5px solid var(--color-border);
     border-radius: 4px;
@@ -285,11 +287,23 @@ body.about {
     transition: opacity 150ms ease;
 }
 
+.photo-tooltip > span {
+    display: block;
+}
+
+.photo-tooltip__sub {
+    color: var(--color-secondary);
+}
+
+.photo-tooltip__sub:empty {
+    display: none;
+}
+
 .photo-tooltip.is-visible {
     opacity: 1;
 }
 
-.about-photo[data-tooltip] {
+.about-hero [data-tooltip] {
     cursor: default;
 }
 

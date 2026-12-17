@@ -228,7 +228,7 @@
 
     // -------------------------------------------------------------- tooltips
     // One tooltip, shown below the cursor while it's over a photo with a
-    // data-tooltip. Hidden during the intro and while flying back.
+    // data-tooltip (photos and logos). Hidden during the intro and while flying back.
 
     const tip = document.createElement('div');
     tip.className = 'photo-tooltip';
@@ -245,10 +245,16 @@
         tip.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
     }
 
-    stage.querySelectorAll('.about-photo[data-tooltip]').forEach((el) => {
+    const tipMain = document.createElement('span');
+    const tipSub = document.createElement('span');
+    tipSub.className = 'photo-tooltip__sub';
+    tip.append(tipMain, tipSub);
+
+    stage.querySelectorAll('[data-tooltip]').forEach((el) => {
         el.addEventListener('pointerenter', (e) => {
             if (e.pointerType === 'touch' || leaving || root.classList.contains('intro')) return;
-            tip.textContent = el.dataset.tooltip;
+            tipMain.textContent = el.dataset.tooltip;
+            tipSub.textContent = el.dataset.tooltipSub || '';   // optional second line (dates on the logos)
             placeTip(e);
             tip.classList.add('is-visible');
         });
