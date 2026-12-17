@@ -1,11 +1,12 @@
 // About page photo animations.
 //
 // Intro: the photos fly out of the folder to their places on the page, on a
-// slightly random arc each, then the connecting lines draw in and the logos and
-// text fade up.
+// slightly random arc each, then the company logos fan out from the middle with
+// their connecting lines attached, and the text fades up.
 //
-// Going back (the Back link or the folder): the lines, logos and text fade out
-// and the photos fly neatly back into the folder, then the home page loads.
+// Going back (the Back link or the folder): the text fades, the logo web folds
+// back into the middle, and the photos fly neatly back into the folder, then
+// the home page loads.
 //
 // Every photo starts/ends exactly where it rests in the folder on the home page
 // (same numbers as site.css), tucked behind the folder's front.
@@ -57,6 +58,60 @@
         rotate: p.r + 'deg', ...extra,
     });
 
+    // ------------------------------------------------------------ logo web
+    // Each logo hangs between two lines: one up to a corner of the polaroid, one
+    // down to a corner of a photo. The logos start stacked in the middle of the
+    // stage and slide out sideways; the lines' logo ends travel with them, so the
+    // web fans open. Lines come in pairs in the SVG, in the same order as the logos.
+
+    const CENTRE_X = 508;          // stage px: under the middle of the polaroid
+    const easeOut = (t) => 1 - Math.pow(1 - t, 4);
+    const easeIn = (t) => t * t * t;
+    const web = Array.from(stage.querySelectorAll('.about-logo')).map((li, i) => {
+        const up = lines[2 * i], down = lines[2 * i + 1];
+        return {
+            li, up, down,
+            x: parseFloat(li.style.getPropertyValue('--cx')),
+            upX: parseFloat(up.getAttribute('x2')),     // the logo end of each line
+            downX: parseFloat(down.getAttribute('x1')),
+        };
+    });
+
+    // Draw the web with each logo at fraction `p` of the way out (0 = stacked in the middle).
+    function drawWeb(p, opacity) {
+        web.forEach((w) => {
+            const dx = (CENTRE_X - w.x) * (1 - p);
+            w.li.style.translate = `calc(-50% + ${dx.toFixed(2)}px) -50%`;
+            w.up.setAttribute('x2', (w.upX + dx).toFixed(2));
+            w.down.setAttribute('x1', (w.downX + dx).toFixed(2));
+            if (opacity != null) {
+                w.li.style.opacity = opacity;
+                w.up.style.opacity = w.down.style.opacity = opacity;
+            }
+        });
+    }
+
+    let webFrame = 0;
+    function animateWeb({ from, to, delay = 0, duration, ease, fade }) {
+        cancelAnimationFrame(webFrame);
+        return new Promise((resolve) => {
+            const start = performance.now() + delay;
+            const step = (now) => {
+                const t = Math.min(1, Math.max(0, (now - start) / duration));
+                const p = from + (to - from) * ease(t);
+                drawWeb(p, fade ? fade(t, now - start) : null);
+                if (t < 1) webFrame = requestAnimationFrame(step);
+                else resolve();
+            };
+            webFrame = requestAnimationFrame(step);
+        });
+    }
+
+    function resetWeb() {
+        cancelAnimationFrame(webFrame);
+        drawWeb(1, '');
+    }
+
     // ---------------------------------------------------------------- intro
 
     function intro() {
@@ -93,16 +148,15 @@
             );
         };
         stage.querySelectorAll('.about-title, .about-back').forEach((el) => fadeUp(el, 150));
-        stage.querySelectorAll('.about-logo').forEach((el) => fadeUp(el, settle + rand(0, 260), 'scale: 0.85'));
-        lines.forEach((line) => {
-            const len = line.getTotalLength();
-            line.style.strokeDasharray = len;
-            line.animate(
-                [{ strokeDashoffset: len }, { strokeDashoffset: 0 }],
-                { duration: 700, delay: settle + rand(80, 320), easing: 'ease-in-out', fill: 'both' }
-            );
+        // The logos appear stacked in the middle as the photos settle, then fan out
+        // with their lines attached.
+        const FAN_DELAY = 250, FAN_TIME = 1100;
+        drawWeb(0, 0);
+        animateWeb({
+            from: 0, to: 1, delay: settle + FAN_DELAY, duration: FAN_TIME, ease: easeOut,
+            fade: (t, elapsed) => Math.min(1, Math.max(0, (elapsed + FAN_DELAY) / FAN_DELAY)),
         });
-        stage.querySelectorAll('.about-copy').forEach((el, i) => fadeUp(el, settle + 200 + i * 150));
+        stage.querySelectorAll('.about-copy').forEach((el, i) => fadeUp(el, settle + FAN_DELAY + 500 + i * 150));
 
         // All start states are in place; reveal the page in the same frame.
         root.classList.remove('intro');
@@ -119,11 +173,14 @@
         // Settle anything still running from the intro, so we start from the page layout.
         document.getAnimations().forEach((a) => a.finish());
 
-        // Lines, logos and text go first.
-        reveals.forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }],
-            { duration: 250, easing: 'ease-in', fill: 'forwards' }));
-        lines.forEach((line) => line.animate([{ opacity: 1 }, { opacity: 0 }],
-            { duration: 250, easing: 'ease-in', fill: 'forwards' }));
+        // Text fades, and the logo web folds back into the middle as it fades.
+        resetWeb();
+        reveals.filter((el) => !el.classList.contains('about-logo')).forEach((el) =>
+            el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, easing: 'ease-in', fill: 'forwards' }));
+        animateWeb({
+            from: 1, to: 0, duration: 450, ease: easeIn,
+            fade: (t) => (1 - Math.max(0, (t - 0.5) / 0.5)).toFixed(3),
+        });
 
         // Then the photos fly home on a gentle arc, a little staggered.
         let lastIn = 0;
@@ -164,6 +221,7 @@
         if (!event.persisted || !leaving) return;
         leaving = false;
         document.getAnimations().forEach((a) => a.cancel());
+        resetWeb();
         root.classList.remove('intro');
     });
 
