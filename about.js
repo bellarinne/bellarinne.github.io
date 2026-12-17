@@ -148,13 +148,13 @@
             );
         };
         stage.querySelectorAll('.about-title, .about-back').forEach((el) => fadeUp(el, 150));
-        // The logos appear stacked in the middle as the photos settle, then fan out
-        // with their lines attached.
-        const FAN_DELAY = 250, FAN_TIME = 1100;
+        // As the photos settle, the logos fan out from the middle with their lines
+        // attached. They're invisible while stacked and fade in quickly as they move.
+        const FAN_DELAY = 100, FAN_TIME = 1100, FAN_FADE = 280;
         drawWeb(0, 0);
         animateWeb({
             from: 0, to: 1, delay: settle + FAN_DELAY, duration: FAN_TIME, ease: easeOut,
-            fade: (t, elapsed) => Math.min(1, Math.max(0, (elapsed + FAN_DELAY) / FAN_DELAY)),
+            fade: (t, elapsed) => Math.min(1, Math.max(0, elapsed / FAN_FADE)).toFixed(3),
         });
         stage.querySelectorAll('.about-copy').forEach((el, i) => fadeUp(el, settle + FAN_DELAY + 500 + i * 150));
 
