@@ -263,7 +263,7 @@ body.about {
 
 /* Photo tooltips ---------------------------------------------------------
    Styled like the design system's tags (12px DM Sans, 4px radius), but solid
-   so they read over the photos. about.js positions it above the cursor. */
+   so they read over the photos. about.js positions it below the cursor. */
 
 .photo-tooltip {
     position: fixed;

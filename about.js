@@ -227,7 +227,7 @@
     });
 
     // -------------------------------------------------------------- tooltips
-    // One tooltip, shown above the cursor while it's over a photo with a
+    // One tooltip, shown below the cursor while it's over a photo with a
     // data-tooltip. Hidden during the intro and while flying back.
 
     const tip = document.createElement('div');
@@ -235,13 +235,13 @@
     tip.setAttribute('aria-hidden', 'true');   // the same text is each photo's alt text or nearby copy
     document.body.appendChild(tip);
 
-    const GAP = 14;                            // px between the cursor and the tooltip's bottom edge
+    const GAP = 20;                            // px from the cursor tip to the tooltip's top edge (clears the arrow)
     function placeTip(e) {
         const w = tip.offsetWidth, h = tip.offsetHeight;
         let x = e.clientX - w / 2;
-        let y = e.clientY - h - GAP;
+        let y = e.clientY + GAP;
         x = Math.max(8, Math.min(window.innerWidth - w - 8, x));
-        if (y < 8) y = e.clientY + GAP + 8;    // no room above: show it below the cursor
+        if (y + h > window.innerHeight - 8) y = e.clientY - h - 12;   // no room below: show it above
         tip.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
     }
 
