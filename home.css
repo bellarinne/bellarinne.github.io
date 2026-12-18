@@ -4,7 +4,8 @@
    ========================================================================== */
 
 :root {
-    --list-x: 425.5px;             /* divider + 70 */
+    --rule-color: rgba(78, 90, 109, 0.3);
+    --list-x: calc(var(--divider-x) + clamp(32px, calc(32px + (100vw - 768px) * 0.0565), 70px));   /* divider + 70 at 1440, + 32 at 768 */
     --project-gap: 32px;
     --card-width: 354px;
     --card-width-active: 528px;
@@ -103,6 +104,8 @@ body.home {
     color: var(--accent, var(--color-heading));
 }
 
+.project__title-short { display: none; }   /* phones use the short titles */
+
 .project__number {                 /* "01"–"06"; off until body has .has-title-numbers */
     display: none;
     margin-right: 0.3em;
@@ -154,7 +157,7 @@ body.home {
 
 /* Without JS: first project shown enlarged, list scrolls normally ------- */
 
-@media (min-width: 1100px) {
+@media (min-width: 768px) {
     body:not(.is-scrubbed) .project:first-child .project__media {
         width: var(--card-width-active);
     }
@@ -210,28 +213,23 @@ html:has(.is-scrubbed)::-webkit-scrollbar {
     scroll-snap-align: start;
 }
 
-/* Tablets and phones: a plain grid of projects ---------------------------
-   Below 1100px the list scrolls normally (home.js switches the scroll-linked
-   mode off) and every project shows its details under its card. */
+/* Phones (below 768px) ----------------------------------------------------
+   A plain list that scrolls normally (home.js switches the scroll-linked mode
+   off). Under each card, two rows with a rule filling the space between:
+     short title + lock ——————— logo
+     tags ———————————————— year                                              */
 
-@media (max-width: 1099.98px) {
+@media (max-width: 767.98px) {
     .work {
-        padding: 32px var(--page-padding) 56px;
+        padding: 24px var(--page-padding) 0;
     }
 
     .project-list {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 48px 32px;
+        gap: 32px;
         padding: 0;
     }
 
-    .project {
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
-        width: auto;
-    }
+    .project { width: auto; }
 
     .project__media {
         width: 100%;
@@ -240,27 +238,94 @@ html:has(.is-scrubbed)::-webkit-scrollbar {
 
     .project__details {
         position: static;
-        gap: 16px;
+        display: grid;
+        grid-template-columns: auto auto minmax(16px, 1fr) auto;
+        align-items: center;
+        gap: 6px 12px;
         width: auto;
+        margin-top: 16px;
         opacity: 1;
         visibility: visible;
         transform: none;
         transition: none;
     }
 
-    .project__logo { height: 36px; }
+    /* Rule between the title and the logo */
+    .project__details::before {
+        content: "";
+        grid-row: 1;
+        grid-column: 3;
+        border-top: 1px solid var(--rule-color);
+    }
+
+    .project__meta { display: contents; }
+
+    .project__logo {
+        grid-row: 1;
+        grid-column: 4;
+        height: 18px;
+    }
+
+    .project__lock {
+        grid-row: 1;
+        grid-column: 2;
+        font-size: 0;              /* icon only; "Password protected" stays for screen readers */
+    }
+
+    .project__lock img { width: 14px; height: auto; }
 
     .project__title {
-        margin-top: -4px;
-        --title-size: 28px;
+        grid-row: 1;
+        grid-column: 1;
+        min-width: 0;
+        margin: 0;
+        overflow: hidden;
+        font-family: var(--font-body);
+        font-size: 15px;
+        line-height: 22px;
+        white-space: nowrap;
+        text-overflow: ellipsis;   /* safety net on very narrow phones */
+    }
+
+    .project__number,
+    .project__title-full { display: none; }
+
+    .project__title-short { display: inline; }
+
+    .project__summary { display: none; }
+
+    /* Tags as plain text, the year at the end of a rule */
+    .project__tags {
+        grid-row: 2;
+        grid-column: 1 / -1;
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 0;
+    }
+
+    .project__tags::before {
+        content: "";
+        order: 2;
+        flex: 1 1 16px;
+        margin: 0 12px;
+        border-top: 1px solid var(--rule-color);
+    }
+
+    .project__tags .tag {
+        padding: 0;
+        border-radius: 0;
+        background: none;
+        font-size: 12px;
+        color: var(--color-secondary);
+        white-space: nowrap;
+    }
+
+    .project__tags .tag:first-child { order: 3; }   /* the year */
+
+    .project__tags .tag:not(:first-child):not(:last-child)::after {
+        content: ",\00a0";
     }
 
     .has-title-numbers { --details-width: auto; }
-}
-
-@media (max-width: 639.98px) {
-    .project-list {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 48px;
-    }
 }

@@ -12,9 +12,10 @@
 // (same numbers as site.css), tucked behind the folder's front.
 //
 // Screen sizes: where the 1016px stage doesn't fit, it's zoomed down as one
-// piece (--z, set by fit()). On phones the collage is a column instead (about.css),
-// so the photos fly with transforms and the logos simply fade in. Below 1100px
-// the folder lives in the menu, so the photos rise from its corner and fade in.
+// piece (--z, set by fit()). Below 1100px the collage is a column instead
+// (about.css), so the photos fly with transforms and the logos simply fade in.
+// On phones the folder is at the very bottom of the page; while it's out of
+// sight the photos rise from the bottom-left corner and fade in (or out).
 
 (function () {
     const root = document.documentElement;
@@ -24,10 +25,8 @@
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const canAnimate = !!stage.animate;
     const page = stage.parentElement;
-    const phone = window.matchMedia('(max-width: 767.98px)');
-    // Below 1100px the folder only shows inside the menu, so the photos fade in
-    // as they leave its corner (and fade out as they go back).
-    const folderHidden = () => window.matchMedia('(max-width: 1099.98px)').matches;
+    const phone = window.matchMedia('(max-width: 1099.98px)');   // collage as a column
+    const small = window.matchMedia('(max-width: 767.98px)');    // folder at the page end
     const STAGE_W = 1016;
     let z = 1;
 
@@ -60,9 +59,21 @@
     const folderFront = document.querySelector('.folder-link .folder-art');
     const FOLDER = { w: 287.7, left: -2.16, bottom: -1.46 };
 
+    // On phones, when the folder (at the page end) isn't on screen, stand in a
+    // folder-sized spot at the bottom-left corner, where it sits on bigger screens.
+    function folderOffscreen() {
+        if (!small.matches) return false;
+        const f = folderFront.getBoundingClientRect();
+        return !(f.top < window.innerHeight && f.bottom > 0);
+    }
+    function folderRect() {
+        if (!folderOffscreen()) return folderFront.getBoundingClientRect();
+        return { left: FOLDER.left, width: FOLDER.w, bottom: window.innerHeight - FOLDER.bottom };
+    }
+
     // A folder pose in viewport px.
     function folderSpot(pose) {
-        const f = folderFront.getBoundingClientRect();
+        const f = folderRect();
         const k = f.width / FOLDER.w;
         return {
             x: f.left + (pose.left - FOLDER.left) * k,
@@ -177,7 +188,7 @@
         let lastLanding = 0;
 
         const onPhone = phone.matches;
-        const fadeIn = folderHidden() ? [{ opacity: 0 }, { opacity: 1 }] : [{}, {}];
+        const fadeIn = folderOffscreen() ? [{ opacity: 0 }, { opacity: 1 }] : [{}, {}];
         photos.forEach((el) => {
             if (onPhone) {
                 const f = flightFromFolder(el);
@@ -264,7 +275,7 @@
 
         // Then the photos fly home on a gentle arc, a little staggered.
         let lastIn = 0;
-        const fadeOut = folderHidden() ? [{ opacity: 1 }, { opacity: 0 }] : [{}, {}];
+        const fadeOut = folderOffscreen() ? [{ opacity: 1 }, { opacity: 0 }] : [{}, {}];
         photos.forEach((el, i) => {
             if (onPhone) {
                 const f = flightFromFolder(el);
@@ -302,7 +313,6 @@
             // Let new-tab / new-window clicks behave normally.
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
             if (reducedMotion.matches || !canAnimate) return;
-            if (root.classList.contains('menu-open')) return;   // tapped in the menu: just go
             event.preventDefault();
             flyBack(link.href);
         });

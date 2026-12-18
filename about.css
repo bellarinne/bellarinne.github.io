@@ -4,11 +4,14 @@
    on a 1016px-wide stage. Positions are taken from the Figma frame.
    Where the stage doesn't fit, about.js sets --z (< 1) and the whole stage is
    zoomed down as one piece; its text is sized up by 1/z so it stays readable.
-   On phones (below 768px) the collage is rearranged into a column instead.
+   Below 1100px the collage is rearranged into a column instead.
    ========================================================================== */
 
+@media (min-width: 1100px) {
+    :root { --divider-x: clamp(311px, calc(311px + (100vw - 1100px) * 0.0706), 335px); }
+}
+
 :root {
-    --divider-x: clamp(311px, calc(311px + (100vw - 1100px) * 0.0706), 335px);
     --content-x: calc(var(--divider-x) + 28px);
     --stage-width: 1016px;
     --line-color: rgba(78, 90, 109, 0.28);
@@ -28,12 +31,12 @@ body.about {
     position: fixed;
 }
 
-.folder-art {
+.folder-art {                       /* scaled with the sidebar on narrower screens */
     position: fixed;
-    left: -2.16px;
-    bottom: -1.46px;
-    width: 287.7px;
-    height: 313px;
+    left: calc(-2.16px * var(--folder-scale));
+    bottom: calc(-1.46px * var(--folder-scale));
+    width: calc(287.7px * var(--folder-scale));
+    height: calc(313px * var(--folder-scale));
 }
 
 .folder-layer--back {
@@ -45,8 +48,8 @@ body.about {
     z-index: 3;
     left: 0;
     bottom: 0;
-    width: 252px;
-    height: 296px;
+    width: calc(252px * var(--folder-scale));
+    height: calc(296px * var(--folder-scale));
     cursor: pointer;
 }
 
@@ -336,43 +339,17 @@ body.about {
     to { opacity: 1; }
 }
 
-/* Tablets and phones (below 1100px): the folder stays at its desktop spot
-   but only shows inside the open menu (site.css). about.js flies the photos
-   out of that corner, fading them in. */
+/* Below 1100px: the collage becomes a column ----------------------------
+   Polaroid, the logos in a row, the intro, then the photos in a loose
+   two-column scatter and the outro. The connecting lines are hidden.
+   Beside the sidebar (768–1099px) it's centred in the content area. */
 
 @media (max-width: 1099.98px) {
-    .about .sidebar { z-index: 2; }
-
-    .about-page {
-        padding: 16px var(--page-padding) 96px;
-    }
-
-    .folder-layer {
-        visibility: hidden;
-        pointer-events: none;
-    }
-
-    .menu-open .sidebar { z-index: 20; }
-
-    .menu-open .folder-layer {
-        visibility: visible;
-        pointer-events: auto;
-    }
-
-    .menu-open .folder-layer--back { z-index: 21; pointer-events: none; }
-    .menu-open .folder-link { z-index: 22; }
-
-    .about-hero > .about-back { top: 4px; left: 0; }
-}
-
-/* Phones (below 768px): the collage becomes a column -----------------------
-   Polaroid, the logos in a row, the intro, then the photos in a loose
-   two-column scatter and the outro. The connecting lines are hidden. */
-
-@media (max-width: 767.98px) {
     .about-hero {
         zoom: 1;
         width: auto;
+        max-width: 520px;
+        margin: 0 auto;
         height: auto;
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -460,9 +437,7 @@ body.about {
     .about-photo--stage      { grid-area: stage;      width: 70%;  justify-self: center; --r: -2deg; margin-top: -8px; }
     .about-photo--building   { grid-area: building;   width: 100%; justify-self: start;  --r: 2deg;  margin-top: -20px; }
 
-    .about-page {
-        padding: 20px var(--page-padding) 72px;
-    }
+    .about-page { padding-top: 24px; }
 
     .about-rule,
     .about-section { width: auto; }
@@ -482,5 +457,40 @@ body.about {
     .about-grid {
         grid-template-columns: minmax(0, 1fr);
         gap: 16px;
+    }
+}
+
+/* Phones (below 768px): header on top (site.css), and the folder signs off
+   the page at the very bottom, back and front stacked in the page flow. */
+
+@media (max-width: 767.98px) {
+    .about .sidebar { z-index: auto; }
+
+    .about-page {
+        padding: 24px var(--page-padding) 0;
+    }
+
+    .folder-layer,
+    .folder-layer.folder-art {
+        position: relative;
+        left: -2.16px;
+        bottom: auto;
+        flex: none;
+        width: 287.7px;
+        height: 313px;
+    }
+
+    .folder-layer--back { order: 10; margin-top: 48px; }
+
+    .folder-link {
+        order: 11;
+        margin-top: -313px;        /* on top of the back */
+    }
+
+    .folder-link .folder-art {
+        position: static;
+        display: block;
+        width: 100%;
+        height: 100%;
     }
 }

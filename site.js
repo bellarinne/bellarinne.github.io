@@ -59,29 +59,3 @@
     folder.addEventListener('pointerleave', tuckIn);
     folder.addEventListener('blur', tuckIn);
 })();
-
-// Menu (tablets and phones): the button opens a full-screen menu with the links,
-// the bio and the folder. Escape, the button again, or going wide closes it.
-(function () {
-    const root = document.documentElement;
-    const button = document.querySelector('.menu-toggle');
-    if (!button) return;
-    const wide = window.matchMedia('(min-width: 1100px)');
-
-    function setOpen(open) {
-        root.classList.toggle('menu-open', open);
-        button.setAttribute('aria-expanded', String(open));
-        button.setAttribute('aria-label', open ? 'Close menu' : 'Menu');
-    }
-
-    button.addEventListener('click', () => setOpen(!root.classList.contains('menu-open')));
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && root.classList.contains('menu-open')) {
-            setOpen(false);
-            button.focus();
-        }
-    });
-    wide.addEventListener('change', (e) => { if (e.matches) setOpen(false); });
-    // Coming back with the browser's back button shows the page as it was left.
-    window.addEventListener('pageshow', (e) => { if (e.persisted) setOpen(false); });
-})();

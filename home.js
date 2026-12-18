@@ -9,8 +9,8 @@
 // The list loops: the scroll track is several "laps" long and we silently jump
 // back to the middle lap when you get near either end.
 //
-// Only on wide screens (1100px and up). Below that the list is a plain grid
-// that scrolls normally (home.css), and this switches itself off.
+// From 768px up. Below that (phones) the list is plain and scrolls normally
+// (home.css), and this switches itself off.
 
 (function () {
     const list = document.querySelector('.project-list');
@@ -37,7 +37,7 @@
     const medias = items.map((el) => el.querySelector('.project__media'));
     const details = items.map((el) => el.querySelector('.project__details'));
 
-    const wide = window.matchMedia('(min-width: 1100px)');
+    const wide = window.matchMedia('(min-width: 768px)');
     let enabled = false;
 
     const track = document.createElement('div');
@@ -63,11 +63,12 @@
         const listX = parseFloat(getComputedStyle(list.parentElement).paddingLeft) || 0;
         const avail = document.documentElement.clientWidth - listX - RIGHT_MARGIN;
         const detailsMax = parseFloat(getComputedStyle(document.body).getPropertyValue('--details-width')) || 355;
-        W_MAX = Math.min(W_MAX_DESIGN, avail * 0.55);
+        const DET_MIN = 230;        // narrowest the details column gets; the card gives way first
+        W_MAX = Math.min(W_MAX_DESIGN, avail * 0.55, avail - GAP - DET_MIN);
         W_MIN = W_MAX * W_RATIO;
-        const det = Math.max(240, Math.min(detailsMax, avail - W_MAX - GAP));
+        const det = Math.max(DET_MIN, Math.min(detailsMax, avail - W_MAX - GAP));
         list.style.setProperty('--details-width', det.toFixed(1) + 'px');
-        list.style.setProperty('--title-size', Math.max(30, Math.min(40, 40 * det / detailsMax)).toFixed(1) + 'px');
+        list.style.setProperty('--title-size', Math.max(24, Math.min(40, 40 * det / detailsMax)).toFixed(1) + 'px');
     }
 
     function sizeTrack() {

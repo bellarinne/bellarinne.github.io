@@ -5,10 +5,23 @@
 
 :root {
     --page-padding: 32px;
-    --sidebar-width: 231px;
-    /* 32 + 231 + 92 at 1440 wide; the gap beside the sidebar narrows to 48px
-       at 1100 wide, so laptops keep more room for the page. */
-    --divider-x: clamp(311px, calc(311px + (100vw - 1100px) * 0.131), 355.5px);
+    /* At 1440 wide: sidebar 231px, divider at 32 + 231 + 92. Narrower screens
+       (down to 768) shrink the sidebar, the gap beside it and the folder, so
+       the page keeps as much room as it can. */
+    --sidebar-width: clamp(180px, calc(180px + (100vw - 768px) * 0.1536), 231px);
+    --divider-x: clamp(236px, calc(236px + (100vw - 768px) * 0.2259), 311px);
+    --folder-scale: 0.78;
+}
+
+/* The folder grows back to full size in steps (CSS can't scale by a fluid amount) */
+@media (min-width: 880px)  { :root { --folder-scale: 0.85; } }
+@media (min-width: 990px)  { :root { --folder-scale: 0.92; } }
+
+@media (min-width: 1100px) {
+    :root {
+        --divider-x: clamp(311px, calc(311px + (100vw - 1100px) * 0.131), 355.5px);
+        --folder-scale: 1;
+    }
 }
 
 /* Both pages crossfade into each other where the browser supports it */
@@ -101,6 +114,8 @@
     width: 300px;
     height: 360px;
     cursor: pointer;
+    transform: scale(var(--folder-scale));
+    transform-origin: bottom left;
 }
 
 .collage:focus-visible {
@@ -193,92 +208,52 @@
 
 
 
-/* Menu button (tablets and phones only) */
-.menu-toggle {
-    display: none;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 4px;
-    background: none;
-    color: var(--color-secondary);
-    cursor: pointer;
-    transition: color 0.15s ease;
-}
+/* Phones (below 768px) ----------------------------------------------------
+   The sidebar becomes a header: name and links on one row, the bio under
+   them, then a rule. The folder (still the link to the about page) signs off
+   the page at the very bottom, flush with the left edge. */
 
-.menu-toggle:hover { color: var(--color-link-hover); }
+@media (max-width: 767.98px) {
+    :root {
+        --page-padding: 16px;
+        --folder-scale: 1;
+    }
 
-.menu-toggle:focus-visible {
-    outline: 2px solid var(--color-secondary);
-    outline-offset: 0;
-}
-
-.menu-toggle__close,
-.menu-toggle[aria-expanded="true"] .menu-toggle__open { display: none; }
-
-.menu-toggle[aria-expanded="true"] .menu-toggle__close { display: block; }
-
-/* Tablets and phones ------------------------------------------------------
-   Below 1100px the sidebar becomes a slim bar: the name, and a menu button.
-   The menu (html.menu-open, set by site.js) fills the screen with the links,
-   the bio, and the folder at full size in the bottom-left corner, which is
-   still the link to the about page. */
-
-@media (max-width: 1099.98px) {
-    :root { --page-padding: 24px; }
+    body {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+    }
 
     .sidebar {
-        position: relative;
-        top: auto;
-        left: auto;
+        position: static;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        align-items: center;
+        gap: 16px;
         width: auto;
-        padding: 20px var(--page-padding) 12px;
+        margin: 0 var(--page-padding);
+        padding: 20px 0 24px;
+        border-bottom: 0.5px solid rgba(78, 90, 109, 0.4);
     }
 
-    .menu-toggle {
-        display: flex;
-        position: absolute;
-        top: 21px;
-        right: calc(var(--page-padding) - 10px);   /* the icon lines up with the page edge */
+    .sidebar__links {
+        justify-self: end;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 4px 12px;
     }
 
-    .sidebar__links,
-    .sidebar__bio { display: none; }
+    .sidebar__bio { grid-column: 1 / -1; }
 
     .divider { display: none; }
 
-    /* The folder only shows inside the open menu */
     .collage {
-        visibility: hidden;
-        pointer-events: none;
-    }
-
-    html.menu-open { overflow: hidden; }
-
-    .menu-open .sidebar {
-        position: fixed;
-        inset: 0;
-        z-index: 20;
-        gap: 24px;
-        overflow-y: auto;
-        background: var(--color-background);
-    }
-
-    .menu-open .sidebar__links,
-    .menu-open .sidebar__bio { display: flex; }
-
-    .menu-open .sidebar__links { flex-wrap: wrap; gap: 8px 16px; }
-
-    .menu-open .sidebar__bio { max-width: 420px; }
-
-    .menu-open .collage {
-        z-index: 21;
-        visibility: visible;
-        pointer-events: auto;
+        order: 10;                 /* after the page content */
+        position: relative;
+        flex: none;
+        margin-top: 48px;
+        transform: none;
     }
 }
 
