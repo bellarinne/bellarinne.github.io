@@ -193,64 +193,93 @@
 
 
 
+/* Menu button (tablets and phones only) */
+.menu-toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--color-secondary);
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
+
+.menu-toggle:hover { color: var(--color-link-hover); }
+
+.menu-toggle:focus-visible {
+    outline: 2px solid var(--color-secondary);
+    outline-offset: 0;
+}
+
+.menu-toggle__close,
+.menu-toggle[aria-expanded="true"] .menu-toggle__open { display: none; }
+
+.menu-toggle[aria-expanded="true"] .menu-toggle__close { display: block; }
+
 /* Tablets and phones ------------------------------------------------------
-   Below 1100px the sidebar becomes a header at the top of the page and the
-   folder shrinks into its top-left corner, flush with the screen edge as on
-   desktop (still the link to the about page). */
+   Below 1100px the sidebar becomes a slim bar: the name, and a menu button.
+   The menu (html.menu-open, set by site.js) fills the screen with the links,
+   the bio, and the folder at full size in the bottom-left corner, which is
+   still the link to the about page. */
 
 @media (max-width: 1099.98px) {
-    :root {
-        --page-padding: 24px;
-        --folder-scale: 0.42;      /* the 300×360 folder box, scaled */
-        --folder-top: 12px;
-        --folder-room: calc(300px * var(--folder-scale) + 16px);   /* folder width + gap, from the screen edge */
-    }
+    :root { --page-padding: 24px; }
 
     .sidebar {
         position: relative;
         top: auto;
         left: auto;
         width: auto;
-        margin: 0 var(--page-padding);
-        padding: 24px 0 24px calc(var(--folder-room) - var(--page-padding));   /* clear of the folder */
-        border-bottom: 0.5px solid rgba(78, 90, 109, 0.4);
+        padding: 20px var(--page-padding) 12px;
     }
 
-    .sidebar__links { flex-wrap: wrap; }
+    .menu-toggle {
+        display: flex;
+        position: absolute;
+        top: 21px;
+        right: calc(var(--page-padding) - 10px);   /* the icon lines up with the page edge */
+    }
 
-    .sidebar__bio { max-width: 520px; }
+    .sidebar__links,
+    .sidebar__bio { display: none; }
 
     .divider { display: none; }
 
+    /* The folder only shows inside the open menu */
     .collage {
-        position: absolute;
-        top: var(--folder-top);
-        left: 0;
-        bottom: auto;
-        z-index: 3;                /* above the header, so the whole folder is clickable */
-        transform: scale(var(--folder-scale));
-        transform-origin: top left;
-    }
-}
-
-@media (max-width: 639.98px) {
-    :root {
-        --page-padding: 16px;
-        --folder-scale: 0.3;
-        --folder-room: calc(300px * var(--folder-scale) + 12px);
+        visibility: hidden;
+        pointer-events: none;
     }
 
-    .sidebar {
-        padding: 20px 0 24px;
+    html.menu-open { overflow: hidden; }
+
+    .menu-open .sidebar {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        gap: 24px;
+        overflow-y: auto;
+        background: var(--color-background);
     }
 
-    /* Only the name and links sit beside the folder; the bio runs full width below it */
-    .sidebar__name,
-    .sidebar__links { margin-left: calc(var(--folder-room) - var(--page-padding)); }
+    .menu-open .sidebar__links,
+    .menu-open .sidebar__bio { display: flex; }
 
-    .sidebar__name { align-self: flex-start; }
+    .menu-open .sidebar__links { flex-wrap: wrap; gap: 8px 16px; }
 
-    .sidebar__bio { margin-top: 16px; }   /* clears the folder's lowest photo */
+    .menu-open .sidebar__bio { max-width: 420px; }
+
+    .menu-open .collage {
+        z-index: 21;
+        visibility: visible;
+        pointer-events: auto;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

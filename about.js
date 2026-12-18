@@ -13,7 +13,8 @@
 //
 // Screen sizes: where the 1016px stage doesn't fit, it's zoomed down as one
 // piece (--z, set by fit()). On phones the collage is a column instead (about.css),
-// so the photos fly with transforms and the logos simply fade in.
+// so the photos fly with transforms and the logos simply fade in. Below 1100px
+// the folder lives in the menu, so the photos rise from its corner and fade in.
 
 (function () {
     const root = document.documentElement;
@@ -24,6 +25,9 @@
     const canAnimate = !!stage.animate;
     const page = stage.parentElement;
     const phone = window.matchMedia('(max-width: 767.98px)');
+    // Below 1100px the folder only shows inside the menu, so the photos fade in
+    // as they leave its corner (and fade out as they go back).
+    const folderHidden = () => window.matchMedia('(max-width: 1099.98px)').matches;
     const STAGE_W = 1016;
     let z = 1;
 
@@ -52,8 +56,7 @@
     };
 
     // The folder's front, as drawn in site.css: 287.7px wide at left -2.16 / bottom -1.46
-    // of the folder box. On tablets and phones it's smaller and in the header, so poses
-    // are measured from wherever it actually is.
+    // of the folder box. Poses are measured from wherever it actually is.
     const folderFront = document.querySelector('.folder-link .folder-art');
     const FOLDER = { w: 287.7, left: -2.16, bottom: -1.46 };
 
@@ -174,6 +177,7 @@
         let lastLanding = 0;
 
         const onPhone = phone.matches;
+        const fadeIn = folderHidden() ? [{ opacity: 0 }, { opacity: 1 }] : [{}, {}];
         photos.forEach((el) => {
             if (onPhone) {
                 const f = flightFromFolder(el);
@@ -181,9 +185,9 @@
                 const delay = rand(40, 280);
                 lastLanding = Math.max(lastLanding, delay + duration);
                 el.animate([
-                    tframe(f.dx, f.dy, f.r0, f.k),
-                    tframe(f.dx * 0.5 + rand(-20, 20), f.dy * 0.5 - rand(30, 80), f.r1 + rand(-9, 9), (f.k + 1) / 2, { offset: rand(0.45, 0.6) }),
-                    tframe(0, 0, f.r1, 1),
+                    tframe(f.dx, f.dy, f.r0, f.k, fadeIn[0]),
+                    tframe(f.dx * 0.5 + rand(-20, 20), f.dy * 0.5 - rand(30, 80), f.r1 + rand(-9, 9), (f.k + 1) / 2, { offset: rand(0.45, 0.6), ...fadeIn[1] }),
+                    tframe(0, 0, f.r1, 1, fadeIn[1]),
                 ], { duration, delay, easing: 'cubic-bezier(0.22, 0.75, 0.25, 1)', fill: 'backwards' });
                 return;
             }
@@ -200,7 +204,7 @@
             const delay = rand(40, 280);
             lastLanding = Math.max(lastLanding, delay + duration);
             el.animate(
-                [frame(start), frame(mid, { offset: rand(0.45, 0.6) }), frame(end)],
+                [frame(start, fadeIn[0]), frame(mid, { offset: rand(0.45, 0.6), ...fadeIn[1] }), frame(end, fadeIn[1])],
                 { duration, delay, easing: 'cubic-bezier(0.22, 0.75, 0.25, 1)', fill: 'backwards' }
             );
         });
@@ -260,15 +264,16 @@
 
         // Then the photos fly home on a gentle arc, a little staggered.
         let lastIn = 0;
+        const fadeOut = folderHidden() ? [{ opacity: 1 }, { opacity: 0 }] : [{}, {}];
         photos.forEach((el, i) => {
             if (onPhone) {
                 const f = flightFromFolder(el);
                 const delay = 150 + i * 45;
                 lastIn = Math.max(lastIn, delay + 750);
                 el.animate([
-                    tframe(0, 0, f.r1, 1),
-                    tframe(f.dx * 0.5, f.dy * 0.5 - 40, (f.r0 + f.r1) / 2, (f.k + 1) / 2, { offset: 0.5 }),
-                    tframe(f.dx, f.dy, f.r0, f.k),
+                    tframe(0, 0, f.r1, 1, fadeOut[0]),
+                    tframe(f.dx * 0.5, f.dy * 0.5 - 40, (f.r0 + f.r1) / 2, (f.k + 1) / 2, { offset: 0.5, ...fadeOut[0] }),
+                    tframe(f.dx, f.dy, f.r0, f.k, fadeOut[1]),
                 ], { duration: 750, delay, easing: 'cubic-bezier(0.55, 0, 0.35, 1)', fill: 'forwards' });
                 return;
             }
@@ -284,7 +289,7 @@
             const delay = 150 + i * 45;
             lastIn = Math.max(lastIn, delay + duration);
             el.animate(
-                [frame(start), frame(mid, { offset: 0.5 }), frame(end)],
+                [frame(start, fadeOut[0]), frame(mid, { offset: 0.5, ...fadeOut[0] }), frame(end, fadeOut[1])],
                 { duration, delay, easing: 'cubic-bezier(0.55, 0, 0.35, 1)', fill: 'forwards' }
             );
         });
@@ -297,6 +302,7 @@
             // Let new-tab / new-window clicks behave normally.
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
             if (reducedMotion.matches || !canAnimate) return;
+            if (root.classList.contains('menu-open')) return;   // tapped in the menu: just go
             event.preventDefault();
             flyBack(link.href);
         });
