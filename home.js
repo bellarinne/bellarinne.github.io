@@ -9,7 +9,7 @@
 // The list loops: the scroll track is several "laps" long and we silently jump
 // back to the middle lap when you get near either end.
 //
-// From 768px up. Below that (phones) the list is plain and scrolls normally
+// From 1024px up. Below that the list is plain and scrolls normally
 // (home.css), and this switches itself off.
 
 (function () {
@@ -37,7 +37,7 @@
     const medias = items.map((el) => el.querySelector('.project__media'));
     const details = items.map((el) => el.querySelector('.project__details'));
 
-    const wide = window.matchMedia('(min-width: 768px)');
+    const wide = window.matchMedia('(min-width: 1024px)');
     let enabled = false;
 
     const track = document.createElement('div');

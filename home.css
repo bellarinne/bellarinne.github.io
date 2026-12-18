@@ -157,7 +157,7 @@ body.home {
 
 /* Without JS: first project shown enlarged, list scrolls normally ------- */
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
     body:not(.is-scrubbed) .project:first-child .project__media {
         width: var(--card-width-active);
     }
@@ -213,15 +213,15 @@ html:has(.is-scrubbed)::-webkit-scrollbar {
     scroll-snap-align: start;
 }
 
-/* Phones (below 768px) ----------------------------------------------------
+/* Below 1024px (beside the sidebar, and on phones) ------------------------
    A plain list that scrolls normally (home.js switches the scroll-linked mode
    off). Under each card, two rows with a rule filling the space between:
      short title + lock ——————— logo
      tags ———————————————— year                                              */
 
-@media (max-width: 767.98px) {
+@media (max-width: 1023.98px) {
     .work {
-        padding: 24px var(--page-padding) 0;
+        padding: 36px var(--page-padding) 48px calc(var(--divider-x) + 32px);
     }
 
     .project-list {
@@ -263,7 +263,7 @@ html:has(.is-scrubbed)::-webkit-scrollbar {
     .project__logo {
         grid-row: 1;
         grid-column: 4;
-        height: 18px;
+        height: 20px;
     }
 
     .project__lock {
@@ -281,7 +281,7 @@ html:has(.is-scrubbed)::-webkit-scrollbar {
         margin: 0;
         overflow: hidden;
         font-family: var(--font-body);
-        font-size: 15px;
+        font-size: 16px;
         line-height: 22px;
         white-space: nowrap;
         text-overflow: ellipsis;   /* safety net on very narrow phones */
@@ -316,7 +316,7 @@ html:has(.is-scrubbed)::-webkit-scrollbar {
         padding: 0;
         border-radius: 0;
         background: none;
-        font-size: 12px;
+        font-size: 13px;
         color: var(--color-secondary);
         white-space: nowrap;
     }
@@ -328,4 +328,16 @@ html:has(.is-scrubbed)::-webkit-scrollbar {
     }
 
     .has-title-numbers { --details-width: auto; }
+}
+
+/* Phones: full width under the header, slightly smaller type so the short
+   titles fit on one line */
+@media (max-width: 767.98px) {
+    .work { padding: 24px var(--page-padding) 0; }
+
+    .project__title { font-size: 15px; }
+
+    .project__logo { height: 18px; }
+
+    .project__tags .tag { font-size: 12px; }
 }
