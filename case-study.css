@@ -181,3 +181,60 @@
     color: var(--color-secondary);
     white-space: pre;              /* keep the spacing around the sparkles */
 }
+
+/* Tablets (below 1100px): header on top, content full width ---------------- */
+
+@media (max-width: 1099.98px) {
+    .case-study-page {
+        margin-left: 0;
+        padding: 40px var(--page-padding) 48px;
+    }
+}
+
+/* Deliverables stack once there's no room for text beside the image:
+   the annotation sits above its image, both full width. */
+@media (max-width: 899.98px) {
+    .cs-deliverables { gap: 64px; }
+
+    .cs-deliverable,
+    .cs-deliverable:nth-child(even) {
+        grid-template-columns: minmax(0, 640px);
+        gap: 24px;
+    }
+
+    .cs-deliverable:nth-child(even) .cs-deliverable__text { order: 0; }
+}
+
+/* Facts in two columns once four don't fit */
+@media (max-width: 759.98px) {
+    .cs-facts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        justify-content: stretch;
+    }
+}
+
+/* Phones ------------------------------------------------------------------ */
+
+@media (max-width: 639.98px) {
+    .case-study-page { padding-top: 32px; }
+
+    .cs-title,
+    .cs-headline {
+        font-size: 30px;
+        line-height: 35px;
+    }
+
+    .cs-label + .cs-title,
+    .cs-label + .cs-headline { margin-top: -6px; }
+
+    .cs-section + .cs-section {
+        margin-top: 40px;
+        padding-top: 40px;
+    }
+
+    .cs-deliverables { margin-top: 32px; gap: 56px; }
+
+    .cs-deliverable__text { padding: 20px; }
+
+    .cs-end { margin-top: 64px; padding-top: 40px; }
+}

@@ -10,6 +10,10 @@
 //
 // Every photo starts/ends exactly where it rests in the folder on the home page
 // (same numbers as site.css), tucked behind the folder's front.
+//
+// Screen sizes: where the 1016px stage doesn't fit, it's zoomed down as one
+// piece (--z, set by fit()). On phones the collage is a column instead (about.css),
+// so the photos fly with transforms and the logos simply fade in.
 
 (function () {
     const root = document.documentElement;
@@ -18,6 +22,23 @@
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const canAnimate = !!stage.animate;
+    const page = stage.parentElement;
+    const phone = window.matchMedia('(max-width: 767.98px)');
+    const STAGE_W = 1016;
+    let z = 1;
+
+    function fit() {
+        if (phone.matches) {
+            z = 1;
+        } else {
+            const cs = getComputedStyle(page);
+            const avail = page.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+            z = Math.min(1, avail / STAGE_W);
+        }
+        page.style.setProperty('--z', z.toFixed(4));
+    }
+    fit();
+    window.addEventListener('resize', fit);
 
     // Resting poses in the folder, in viewport px from the bottom-left (see site.css).
     const folderPoses = {
@@ -29,6 +50,23 @@
         'photo-50': { left: 45.54,  bottom: 180.02, w: 122.55, h: 163.87, r: 5.09 },
         'statue':   { left: 70,     bottom: 110,    w: 130,    h: 175,    r: -4 },  // tucked fully inside
     };
+
+    // The folder's front, as drawn in site.css: 287.7px wide at left -2.16 / bottom -1.46
+    // of the folder box. On tablets and phones it's smaller and in the header, so poses
+    // are measured from wherever it actually is.
+    const folderFront = document.querySelector('.folder-link .folder-art');
+    const FOLDER = { w: 287.7, left: -2.16, bottom: -1.46 };
+
+    // A folder pose in viewport px.
+    function folderSpot(pose) {
+        const f = folderFront.getBoundingClientRect();
+        const k = f.width / FOLDER.w;
+        return {
+            x: f.left + (pose.left - FOLDER.left) * k,
+            y: f.bottom - (pose.bottom - FOLDER.bottom + pose.h) * k,
+            w: pose.w * k, h: pose.h * k, r: pose.r,
+        };
+    }
 
     const rand = (min, max) => min + Math.random() * (max - min);
     const photos = Array.from(stage.querySelectorAll('.about-photo[data-from]'));
@@ -45,14 +83,30 @@
         };
     }
     function placeInFolder(el) {
-        const pose = folderPoses[el.dataset.from];
+        const p = folderSpot(folderPoses[el.dataset.from]);
         const box = stage.getBoundingClientRect();
         return {
-            left: pose.left - box.left,
-            top: window.innerHeight - pose.bottom - pose.h - box.top,
-            w: pose.w, h: pose.h, r: pose.r,
+            left: (p.x - box.left) / z, top: (p.y - box.top) / z,   // viewport px → stage px
+            w: p.w / z, h: p.h / z, r: p.r,
         };
     }
+
+    // Phones: the photos sit in the page flow, so they fly with a transform from
+    // the folder to their own spot. `rotate` is folded into the transform meanwhile.
+    function flightFromFolder(el) {
+        const p = folderSpot(folderPoses[el.dataset.from]);
+        const r = el.getBoundingClientRect();         // rotation keeps the centre where it is
+        const endR = parseFloat(getComputedStyle(el).getPropertyValue('--r')) || 0;
+        return {
+            dx: p.x + p.w / 2 - (r.left + r.width / 2),
+            dy: p.y + p.h / 2 - (r.top + r.height / 2),
+            k: p.w / el.offsetWidth, r0: p.r, r1: endR,
+        };
+    }
+    const tframe = (dx, dy, r, k, extra = {}) => ({
+        transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(${r.toFixed(2)}deg) scale(${k.toFixed(3)})`,
+        rotate: '0deg', ...extra,
+    });
     const frame = (p, extra = {}) => ({
         left: p.left + 'px', top: p.top + 'px', width: p.w + 'px', height: p.h + 'px',
         rotate: p.r + 'deg', ...extra,
@@ -119,7 +173,20 @@
         window.scrollTo(0, 0);
         let lastLanding = 0;
 
+        const onPhone = phone.matches;
         photos.forEach((el) => {
+            if (onPhone) {
+                const f = flightFromFolder(el);
+                const duration = rand(950, 1350);
+                const delay = rand(40, 280);
+                lastLanding = Math.max(lastLanding, delay + duration);
+                el.animate([
+                    tframe(f.dx, f.dy, f.r0, f.k),
+                    tframe(f.dx * 0.5 + rand(-20, 20), f.dy * 0.5 - rand(30, 80), f.r1 + rand(-9, 9), (f.k + 1) / 2, { offset: rand(0.45, 0.6) }),
+                    tframe(0, 0, f.r1, 1),
+                ], { duration, delay, easing: 'cubic-bezier(0.22, 0.75, 0.25, 1)', fill: 'backwards' });
+                return;
+            }
             const start = placeInFolder(el);
             const end = placeOnPage(el);
             // Midpoint of the arc: lifted, nudged sideways and over-rotated a little.
@@ -151,11 +218,16 @@
         // As the photos settle, the logos fan out from the middle with their lines
         // attached. They're invisible while stacked and fade in quickly as they move.
         const FAN_DELAY = 100, FAN_TIME = 1100, FAN_FADE = 280;
-        drawWeb(0, 0);
-        animateWeb({
-            from: 0, to: 1, delay: settle + FAN_DELAY, duration: FAN_TIME, ease: easeOut,
-            fade: (t, elapsed) => Math.min(1, Math.max(0, elapsed / FAN_FADE)).toFixed(3),
-        });
+        if (onPhone) {
+            // On phones the logos are a row: they just fade up one after another.
+            web.forEach((w, i) => fadeUp(w.li, settle + FAN_DELAY + i * 60));
+        } else {
+            drawWeb(0, 0);
+            animateWeb({
+                from: 0, to: 1, delay: settle + FAN_DELAY, duration: FAN_TIME, ease: easeOut,
+                fade: (t, elapsed) => Math.min(1, Math.max(0, elapsed / FAN_FADE)).toFixed(3),
+            });
+        }
         stage.querySelectorAll('.about-copy').forEach((el, i) => fadeUp(el, settle + FAN_DELAY + 500 + i * 150));
 
         // All start states are in place; reveal the page in the same frame.
@@ -176,16 +248,30 @@
 
         // Text fades, and the logo web folds back into the middle as it fades.
         resetWeb();
-        reveals.filter((el) => !el.classList.contains('about-logo')).forEach((el) =>
+        const onPhone = phone.matches;
+        reveals.filter((el) => onPhone || !el.classList.contains('about-logo')).forEach((el) =>
             el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, easing: 'ease-in', fill: 'forwards' }));
-        animateWeb({
-            from: 1, to: 0, duration: 450, ease: easeIn,
-            fade: (t) => (1 - Math.max(0, (t - 0.5) / 0.5)).toFixed(3),
-        });
+        if (!onPhone) {
+            animateWeb({
+                from: 1, to: 0, duration: 450, ease: easeIn,
+                fade: (t) => (1 - Math.max(0, (t - 0.5) / 0.5)).toFixed(3),
+            });
+        }
 
         // Then the photos fly home on a gentle arc, a little staggered.
         let lastIn = 0;
         photos.forEach((el, i) => {
+            if (onPhone) {
+                const f = flightFromFolder(el);
+                const delay = 150 + i * 45;
+                lastIn = Math.max(lastIn, delay + 750);
+                el.animate([
+                    tframe(0, 0, f.r1, 1),
+                    tframe(f.dx * 0.5, f.dy * 0.5 - 40, (f.r0 + f.r1) / 2, (f.k + 1) / 2, { offset: 0.5 }),
+                    tframe(f.dx, f.dy, f.r0, f.k),
+                ], { duration: 750, delay, easing: 'cubic-bezier(0.55, 0, 0.35, 1)', fill: 'forwards' });
+                return;
+            }
             const start = placeOnPage(el);
             const end = placeInFolder(el);
             const mid = {

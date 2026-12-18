@@ -8,6 +8,9 @@
 //
 // The list loops: the scroll track is several "laps" long and we silently jump
 // back to the middle lap when you get near either end.
+//
+// Only on wide screens (1100px and up). Below that the list is a plain grid
+// that scrolls normally (home.css), and this switches itself off.
 
 (function () {
     const list = document.querySelector('.project-list');
@@ -20,8 +23,11 @@
     const PITCH = 340;          // px of scroll per project (higher = less sensitive)
     const EASE = 0.14;          // how quickly the list catches up with the scroll each frame (lower = more resistance)
     const GAP = 32;             // px between cards
-    const W_MIN = 354;          // card width at rest
-    const W_MAX = 528;          // card width at the centre
+    const W_MAX_DESIGN = 528;   // card width at the centre, at 1440 wide
+    const W_RATIO = 354 / 528;  // card width at rest, as a share of the centre width
+    const RIGHT_MARGIN = 32;
+    let W_MIN = 354;            // card widths at rest and at the centre;
+    let W_MAX = 528;            // fit() sets them for the screen width
     const ASPECT = 2926 / 1732;
     const UNFOLD_START = 0.3;   // how grown a card is (0-1) when its details start to unfold
     const UNFOLD_DISTANCE = 48; // px the details slide out from behind the image
@@ -31,7 +37,8 @@
     const medias = items.map((el) => el.querySelector('.project__media'));
     const details = items.map((el) => el.querySelector('.project__details'));
 
-    document.body.classList.add('is-scrubbed');
+    const wide = window.matchMedia('(min-width: 1100px)');
+    let enabled = false;
 
     const track = document.createElement('div');
     track.className = 'scroll-track';
@@ -42,7 +49,6 @@
         stop.className = 'scroll-track__stop';
         track.appendChild(stop);
     }
-    document.body.appendChild(track);
 
     const smooth = (x) => x * x * (3 - 2 * x);
     const clamp01 = (x) => Math.min(1, Math.max(0, x));
@@ -50,6 +56,19 @@
     const widthAt = (d) => W_MIN + (W_MAX - W_MIN) * growth(d);
     const heightAt = (d) => widthAt(d) / ASPECT;
     const mod = (a, n) => ((a % n) + n) % n;
+
+    // On laptops narrower than the 1440 design, the cards, details column and
+    // titles shrink together so the centred card and its details still fit.
+    function fit() {
+        const listX = parseFloat(getComputedStyle(list.parentElement).paddingLeft) || 0;
+        const avail = document.documentElement.clientWidth - listX - RIGHT_MARGIN;
+        const detailsMax = parseFloat(getComputedStyle(document.body).getPropertyValue('--details-width')) || 355;
+        W_MAX = Math.min(W_MAX_DESIGN, avail * 0.55);
+        W_MIN = W_MAX * W_RATIO;
+        const det = Math.max(240, Math.min(detailsMax, avail - W_MAX - GAP));
+        list.style.setProperty('--details-width', det.toFixed(1) + 'px');
+        list.style.setProperty('--title-size', Math.max(30, Math.min(40, 40 * det / detailsMax)).toFixed(1) + 'px');
+    }
 
     function sizeTrack() {
         track.style.setProperty('--pitch', PITCH + 'px');
@@ -132,19 +151,51 @@
     }
 
     const schedule = () => {
-        if (frame) return;
+        if (frame || !enabled) return;
         frame = requestAnimationFrame((now) => {
             if (!last) last = now - 16.67;   // ease from this frame on
             tick(now);
         });
     };
     window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', () => { sizeTrack(); schedule(); });
+    window.addEventListener('resize', () => {
+        if (!enabled) return;
+        fit(); sizeTrack(); render(shown); schedule();
+    });
 
-    // Start with the first project centred, as in the first Figma frame.
-    sizeTrack();
-    window.scrollTo(0, LAP * Math.floor(LAPS / 2));
-    shown = window.scrollY / PITCH;
-    render(shown);
+    function enable() {
+        enabled = true;
+        document.body.classList.add('is-scrubbed');
+        document.body.appendChild(track);
+        fit();
+        sizeTrack();
+        // Start with the first project centred, as in the first Figma frame.
+        window.scrollTo(0, LAP * Math.floor(LAPS / 2));
+        shown = window.scrollY / PITCH;
+        last = 0;
+        render(shown);
+    }
+
+    // Back to a plain list: drop the scroll track and every inline style render() set.
+    function disable() {
+        enabled = false;
+        cancelAnimationFrame(frame);
+        frame = 0;
+        document.body.classList.remove('is-scrubbed');
+        track.remove();
+        list.style.removeProperty('--details-width');
+        list.style.removeProperty('--title-size');
+        items.forEach((el, i) => {
+            el.style.transform = '';
+            el.classList.remove('is-active');
+            medias[i].style.width = '';
+            const det = details[i];
+            det.style.opacity = det.style.transform = det.style.clipPath = det.style.visibility = '';
+        });
+        window.scrollTo(0, 0);
+    }
+
+    if (wide.matches) enable();
+    wide.addEventListener('change', (e) => (e.matches ? enable() : disable()));
 })();
 

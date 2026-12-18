@@ -2,11 +2,14 @@
    About page — source: Figma "Portfolio" › About (1440 wide)
    The hero is an art-directed collage, so its pieces are placed absolutely
    on a 1016px-wide stage. Positions are taken from the Figma frame.
+   Where the stage doesn't fit, about.js sets --z (< 1) and the whole stage is
+   zoomed down as one piece; its text is sized up by 1/z so it stays readable.
+   On phones (below 768px) the collage is rearranged into a column instead.
    ========================================================================== */
 
 :root {
-    --divider-x: 335px;
-    --content-x: 363px;
+    --divider-x: clamp(311px, calc(311px + (100vw - 1100px) * 0.0706), 335px);
+    --content-x: calc(var(--divider-x) + 28px);
     --stage-width: 1016px;
     --line-color: rgba(78, 90, 109, 0.28);
 }
@@ -56,8 +59,8 @@ body.about {
 .about-page {
     position: relative;
     z-index: 2;
-    width: calc(var(--content-x) + var(--stage-width));
     padding-left: var(--content-x);
+    padding-right: 32px;
     padding-bottom: 120px;
 }
 
@@ -76,6 +79,7 @@ body.about {
     position: relative;
     width: var(--stage-width);
     height: 1160px;
+    zoom: var(--z, 1);
 }
 
 .about-hero > .about-title {
@@ -83,6 +87,8 @@ body.about {
     top: 24.75px;              /* glyph tops line up with "Bella Rinne" */
     left: 0;
     right: 0;
+    font-size: max(40px, calc(28px / var(--z, 1)));   /* never smaller than 28px on screen */
+    line-height: 1.15;
 }
 
 .about-hero__lines {
@@ -146,35 +152,44 @@ body.about {
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    font-size: calc(14px / var(--z, 1));
     color: var(--color-secondary);
 }
 
+/* When the stage is zoomed down, the copy shrinks less than everything else
+   (never below 12.5px on screen) and widens into the room between the logos
+   (up to 380 stage px), so it still fits above the photos. Centred under the polaroid. */
 .about-copy {
+    --cw: min(calc(var(--w) / var(--z, 1)), max(var(--w), 380px));
+    --fs: max(14px, calc(12.5px / var(--z, 1)));
     position: absolute;
+    left: calc(508.5px - var(--cw) / 2);
+    width: var(--cw);
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--fs);
     text-align: center;
 }
 
 .about-copy p {
-    line-height: 18.5px;
+    font-size: var(--fs);
+    line-height: calc(var(--fs) * 1.32);   /* 18.5px at 14px */
 }
 
-.about-copy--intro { left: 392.5px; top: 420px; width: 232px; }
-.about-copy--outro { left: 383.5px; top: 988px; width: 250px; }
+.about-copy--intro { --w: 232px; top: 420px; }
+.about-copy--outro { --w: 250px; top: 988px; }
 
 /* Sections below the hero ----------------------------------------------- */
 
 .about-rule {
-    width: var(--stage-width);
+    width: calc(var(--stage-width) * var(--z, 1));
     margin: 41px 0 0;
     border: 0;
     border-top: 0.5px solid rgba(78, 90, 109, 0.4);
 }
 
 .about-section {
-    width: var(--stage-width);
+    width: calc(var(--stage-width) * var(--z, 1));
     padding-top: 57px;
     display: flex;
     flex-direction: column;
@@ -319,4 +334,156 @@ body.about {
 
 @keyframes intro-failsafe {
     to { opacity: 1; }
+}
+
+/* Tablets (below 1100px): header on top, the folder in its corner ---------
+   The folder's back and front are separate layers here, so each is placed to
+   match the home page's folder box (300×360 at --folder-scale, top-right). */
+
+@media (max-width: 1099.98px) {
+    .about .sidebar { z-index: 2; }   /* under the folder, so all of it is clickable */
+
+    .about-page {
+        padding: 24px var(--page-padding) 96px;
+    }
+
+    .folder-art,
+    .folder-link {
+        position: absolute;
+        top: calc(var(--folder-top) + 48.46px * var(--folder-scale));
+        right: calc(var(--folder-right) + 14.46px * var(--folder-scale));
+        left: auto;
+        bottom: auto;
+        width: calc(287.7px * var(--folder-scale));
+        height: calc(313px * var(--folder-scale));
+    }
+
+    .folder-link .folder-art {
+        position: static;
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+
+    .about-hero > .about-back { top: 4px; left: 0; }
+}
+
+/* Phones (below 768px): the collage becomes a column -----------------------
+   Polaroid, the logos in a row, the intro, then the photos in a loose
+   two-column scatter and the outro. The connecting lines are hidden. */
+
+@media (max-width: 767.98px) {
+    .about-hero {
+        zoom: 1;
+        width: auto;
+        height: auto;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-areas:
+            "back     back"
+            "title    title"
+            "polaroid polaroid"
+            "logos    logos"
+            "intro    intro"
+            "horse    graduation"
+            "beach    statue"
+            "stage    building"
+            "outro    outro";
+        gap: 16px;
+        align-items: center;
+    }
+
+    .about-hero > .about-back,
+    .about-hero > .about-title,
+    .about-copy,
+    .about-photo,
+    .about-logos,
+    .about-logo {
+        position: relative;
+        top: auto;
+        left: auto;
+        right: auto;
+    }
+
+    .about-hero > .about-back {
+        grid-area: back;
+        justify-self: start;
+        font-size: 14px;
+    }
+
+    .about-hero > .about-title {
+        grid-area: title;
+        font-size: 32px;
+        line-height: 37px;
+    }
+
+    .about-hero__lines { display: none; }
+
+    .about-photo--polaroid {
+        grid-area: polaroid;
+        justify-self: center;
+        width: 157px;
+        margin-top: 8px;
+    }
+
+    .about-logos {
+        grid-area: logos;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: 16px 24px;
+        margin: 8px 0;
+    }
+
+    .about-logo { translate: none !important; }   /* about.js moves them on wide screens only */
+
+    .about-logo img { height: 36px; width: auto; }
+
+    .about-copy {
+        width: auto;
+        max-width: 340px;
+        justify-self: center;
+        gap: 14px;
+    }
+
+    .about-copy p {
+        font-size: 14px;
+        line-height: 20px;
+    }
+
+    .about-copy--intro { grid-area: intro; margin-bottom: 16px; }
+    .about-copy--outro { grid-area: outro; margin-top: 24px; }
+
+    /* The scatter: each photo a little smaller than its column, nudged and tilted */
+    .about-photo--horse      { grid-area: horse;      width: 76%;  justify-self: end;    --r: -4deg; }
+    .about-photo--graduation { grid-area: graduation; width: 92%;  justify-self: start;  --r: 3deg; }
+    .about-photo--beach      { grid-area: beach;      width: 100%; justify-self: center; --r: 2deg;  margin-top: -24px; }
+    .about-photo--statue     { grid-area: statue;     width: 88%;  justify-self: center; --r: -3deg; margin-top: -16px; }
+    .about-photo--stage      { grid-area: stage;      width: 70%;  justify-self: center; --r: -2deg; margin-top: -8px; }
+    .about-photo--building   { grid-area: building;   width: 100%; justify-self: start;  --r: 2deg;  margin-top: -20px; }
+
+    .about-page {
+        padding: 20px var(--page-padding) 72px;
+    }
+
+    .about-rule,
+    .about-section { width: auto; }
+
+    .about-rule { margin-top: 48px; }
+
+    .about-section {
+        padding-top: 40px;
+        gap: 32px;
+    }
+
+    .about-section > .about-title {
+        font-size: 32px;
+        line-height: 37px;
+    }
+
+    .about-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
 }

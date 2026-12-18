@@ -6,7 +6,9 @@
 :root {
     --page-padding: 32px;
     --sidebar-width: 231px;
-    --divider-x: 355.5px;          /* 32 + 231 + 92 */
+    /* 32 + 231 + 92 at 1440 wide; the gap beside the sidebar narrows to 48px
+       at 1100 wide, so laptops keep more room for the page. */
+    --divider-x: clamp(311px, calc(311px + (100vw - 1100px) * 0.131), 355.5px);
 }
 
 /* Both pages crossfade into each other where the browser supports it */
@@ -190,6 +192,64 @@
 }
 
 
+
+/* Tablets and phones ------------------------------------------------------
+   Below 1100px the sidebar becomes a header at the top of the page and the
+   folder shrinks into its top-right corner (still the link to the about page). */
+
+@media (max-width: 1099.98px) {
+    :root {
+        --page-padding: 24px;
+        --folder-scale: 0.42;      /* the 300×360 folder box, scaled */
+        --folder-top: 12px;
+        --folder-right: 16px;
+    }
+
+    .sidebar {
+        position: relative;
+        top: auto;
+        left: auto;
+        width: auto;
+        margin: 0 var(--page-padding);
+        padding: 24px calc(300px * var(--folder-scale)) 24px 0;   /* clear of the folder */
+        border-bottom: 0.5px solid rgba(78, 90, 109, 0.4);
+    }
+
+    .sidebar__links { flex-wrap: wrap; }
+
+    .sidebar__bio { max-width: 520px; }
+
+    .divider { display: none; }
+
+    .collage {
+        position: absolute;
+        top: var(--folder-top);
+        right: var(--folder-right);
+        left: auto;
+        bottom: auto;
+        z-index: 3;                /* above the header, so the whole folder is clickable */
+        transform: scale(var(--folder-scale));
+        transform-origin: top right;
+    }
+}
+
+@media (max-width: 639.98px) {
+    :root {
+        --page-padding: 16px;
+        --folder-scale: 0.3;
+        --folder-right: 8px;
+    }
+
+    .sidebar {
+        padding: 20px 0 24px;
+    }
+
+    /* Only the name and links sit beside the folder; the bio runs full width below it */
+    .sidebar__name,
+    .sidebar__links { margin-right: calc(300px * var(--folder-scale)); }
+
+    .sidebar__bio { margin-top: 16px; }   /* clears the folder's lowest photo */
+}
 
 @media (prefers-reduced-motion: reduce) {
     .collage__item {
