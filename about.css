@@ -273,6 +273,7 @@ body.about {
     z-index: 10;
     max-width: 300px;
     text-wrap: pretty;
+    text-align: center;
     padding: 4px 8px;
     border: 0.5px solid var(--color-border);
     border-radius: 4px;
