@@ -338,7 +338,7 @@ body.about {
 
 /* Tablets (below 1100px): header on top, the folder in its corner ---------
    The folder's back and front are separate layers here, so each is placed to
-   match the home page's folder box (300×360 at --folder-scale, top-right). */
+   match the home page's folder box (300×360 at --folder-scale, top-left). */
 
 @media (max-width: 1099.98px) {
     .about .sidebar { z-index: 2; }   /* under the folder, so all of it is clickable */
@@ -351,8 +351,8 @@ body.about {
     .folder-link {
         position: absolute;
         top: calc(var(--folder-top) + 48.46px * var(--folder-scale));
-        right: calc(var(--folder-right) + 14.46px * var(--folder-scale));
-        left: auto;
+        left: calc(-2.16px * var(--folder-scale));
+        right: auto;
         bottom: auto;
         width: calc(287.7px * var(--folder-scale));
         height: calc(313px * var(--folder-scale));

@@ -195,14 +195,15 @@
 
 /* Tablets and phones ------------------------------------------------------
    Below 1100px the sidebar becomes a header at the top of the page and the
-   folder shrinks into its top-right corner (still the link to the about page). */
+   folder shrinks into its top-left corner, flush with the screen edge as on
+   desktop (still the link to the about page). */
 
 @media (max-width: 1099.98px) {
     :root {
         --page-padding: 24px;
         --folder-scale: 0.42;      /* the 300×360 folder box, scaled */
         --folder-top: 12px;
-        --folder-right: 16px;
+        --folder-room: calc(300px * var(--folder-scale) + 16px);   /* folder width + gap, from the screen edge */
     }
 
     .sidebar {
@@ -211,7 +212,7 @@
         left: auto;
         width: auto;
         margin: 0 var(--page-padding);
-        padding: 24px calc(300px * var(--folder-scale)) 24px 0;   /* clear of the folder */
+        padding: 24px 0 24px calc(var(--folder-room) - var(--page-padding));   /* clear of the folder */
         border-bottom: 0.5px solid rgba(78, 90, 109, 0.4);
     }
 
@@ -224,12 +225,11 @@
     .collage {
         position: absolute;
         top: var(--folder-top);
-        right: var(--folder-right);
-        left: auto;
+        left: 0;
         bottom: auto;
         z-index: 3;                /* above the header, so the whole folder is clickable */
         transform: scale(var(--folder-scale));
-        transform-origin: top right;
+        transform-origin: top left;
     }
 }
 
@@ -237,7 +237,7 @@
     :root {
         --page-padding: 16px;
         --folder-scale: 0.3;
-        --folder-right: 8px;
+        --folder-room: calc(300px * var(--folder-scale) + 12px);
     }
 
     .sidebar {
@@ -246,7 +246,9 @@
 
     /* Only the name and links sit beside the folder; the bio runs full width below it */
     .sidebar__name,
-    .sidebar__links { margin-right: calc(300px * var(--folder-scale)); }
+    .sidebar__links { margin-left: calc(var(--folder-room) - var(--page-padding)); }
+
+    .sidebar__name { align-self: flex-start; }
 
     .sidebar__bio { margin-top: 16px; }   /* clears the folder's lowest photo */
 }
