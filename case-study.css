@@ -61,7 +61,10 @@
 
 .cs-facts {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    /* Columns hug their content and share the leftover space equally, so a short
+       column (Tools) doesn't leave a bigger hole than the others. */
+    grid-template-columns: repeat(4, auto);
+    justify-content: space-between;
     gap: 24px 32px;
     margin: 0;
 }
